@@ -586,13 +586,14 @@ body.admin-mode .card .admin-actions{display:flex}
     }
 
     // مزامنة الترتيب المباشرة من Firebase
-    onSnapshot(doc(db, "portal_config", "cards_order"), (snapshot) => {
+    onSnapshot(doc(db, 'portal_config', 'cards_order'), (snapshot) => {
         if (snapshot.exists()) {
             const data = snapshot.data();
-            if (data && data.order) {
-                applyOrder(data.order);
-            }
+            if (data && Array.isArray(data.order)) applyOrder(data.order);
         }
+    }, (error) => {
+        console.error('Cards order sync failed:', error);
+        quickStatus.textContent = '⚠ تعذر تحميل ترتيب البطاقات من السحابة: ' + (error.code || error.message);
     });
 
     async function resetOrderCloud() {
@@ -618,7 +619,7 @@ body.admin-mode .card .admin-actions{display:flex}
 
     // إدارة عملية للمواقع والمفضلة والبحث؛ تحفظ الإعدادات على هذا المتصفح.
     const portalStorageKey = 'abdulaziz_portal_v2';
-    let portalState = { favorites: [], recent: [], edits: {}, hidden: [], custom: [] };
+    let portalState = { favorites: [], recent: [], edits: {}, hidden: [], custom: [], categoryOrder: [] };
     try {
         portalState = { ...portalState, ...JSON.parse(localStorage.getItem(portalStorageKey) || '{}') };
     } catch (e) { console.warn('تعذر قراءة إعدادات البوابة المحلية', e); }
@@ -641,22 +642,26 @@ body.admin-mode .card .admin-actions{display:flex}
     let portalSaveTimer = null;
     function savePortalState(){
         localStorage.setItem(portalStorageKey, JSON.stringify(portalState));
-        // مزامنة التغييرات إلى السحابة بعد اكتمال تحميل بياناتها الأولية.
-        if (portalRemoteReady) {
-            clearTimeout(portalSaveTimer);
-            portalSaveTimer = setTimeout(async () => {
-                try {
-                    await setDoc(doc(db, "portal_config", "portal_state"), {
-                        ...portalState,
-                        updatedAt: new Date().toISOString()
-                    });
-                    console.log("تمت مزامنة إعدادات البوابة مع Baobaba1");
-                } catch (error) {
-                    console.error("تعذرت مزامنة إعدادات البوابة:", error);
-                    showToast("تعذرت المزامنة السحابية؛ حُفظت التغييرات على هذا الجهاز");
-                }
-            }, 450);
+        if (!portalRemoteReady) {
+            quickStatus.textContent = 'جارٍ الاتصال بالسحابة؛ حُفظ التغيير مؤقتاً على هذا الجهاز';
+            return;
         }
+        clearTimeout(portalSaveTimer);
+        portalSaveTimer = setTimeout(async () => {
+            try {
+                await setDoc(doc(db, 'portal_config', 'portal_state'), {
+                    ...portalState,
+                    updatedAt: new Date().toISOString(),
+                    updatedBy: 'portal-client'
+                }, { merge: true });
+                quickStatus.textContent = '✓ تمت مزامنة التغييرات مع جميع أجهزتك';
+                console.log('Portal state synced to Baobaba1');
+            } catch (error) {
+                console.error('Portal cloud save failed:', error);
+                quickStatus.textContent = '⚠ فشلت المزامنة: ' + (error.code || error.message);
+                showToast('فشلت المزامنة السحابية. تحقق من قواعد Firestore والاتصال.');
+            }
+        }, 250);
     }
 
     // تحميل ومزامنة المفضلة والتصنيفات والتعديلات والمواقع المضافة بين الأجهزة.
@@ -668,7 +673,8 @@ body.admin-mode .card .admin-actions{display:flex}
                 recent: Array.isArray(cloudState.recent) ? cloudState.recent : [],
                 edits: cloudState.edits && typeof cloudState.edits === "object" ? cloudState.edits : {},
                 hidden: Array.isArray(cloudState.hidden) ? cloudState.hidden : [],
-                custom: Array.isArray(cloudState.custom) ? cloudState.custom : []
+                custom: Array.isArray(cloudState.custom) ? cloudState.custom : [],
+                categoryOrder: Array.isArray(cloudState.categoryOrder) ? cloudState.categoryOrder : []
             };
             localStorage.setItem(portalStorageKey, JSON.stringify(portalState));
             // إعادة بناء البطاقات المضافة حديثاً وتحديث بياناتها المعروضة.
@@ -686,6 +692,7 @@ body.admin-mode .card .admin-actions{display:flex}
                 }
             });
             refreshPortal();
+            quickStatus.textContent = '✓ متصل بالسحابة؛ آخر تحديث: ' + (cloudState.updatedAt ? new Date(cloudState.updatedAt).toLocaleString('ar-SA') : 'تم التحميل');
         } else if (!portalRemoteReady) {
             // أول مستخدم ينشئ مستند الحالة إذا لم يكن موجوداً في المشروع بعد.
             const localState = JSON.parse(localStorage.getItem(portalStorageKey) || "{}");
@@ -696,7 +703,7 @@ body.admin-mode .card .admin-actions{display:flex}
         portalRemoteReady = true;
     }, (error) => {
         console.error("خطأ في قراءة إعدادات البوابة من Firebase:", error);
-        quickStatus.textContent = "تعذر الاتصال بالسحابة؛ تعمل البوابة بالإعدادات المحفوظة على هذا الجهاز";
+        quickStatus.textContent = '⚠ تعذر الاتصال بالسحابة: ' + (error.code || error.message) + ' — التعديلات لن تنتقل لجهاز آخر حتى إصلاح الاتصال';
         portalRemoteReady = false;
     });
     function inferCategory(title){
@@ -784,8 +791,26 @@ body.admin-mode .card .admin-actions{display:flex}
     }
     function addCategoryChips(){
         categoryRow.innerHTML='<button class="category-chip active" data-category="all">الكل</button>';
-        categoryRules.forEach(cat=>{
-            const b=document.createElement('button');b.className='category-chip';b.dataset.category=cat.id;b.textContent=cat.name;categoryRow.appendChild(b);
+        const savedOrder = Array.isArray(portalState.categoryOrder) ? portalState.categoryOrder : [];
+        const orderedRules = [...categoryRules].sort((a,b) => {
+            const ai=savedOrder.indexOf(a.id), bi=savedOrder.indexOf(b.id);
+            return (ai<0?999:ai)-(bi<0?999:bi);
+        });
+        orderedRules.forEach(cat=>{
+            const b=document.createElement('button');b.className='category-chip';b.dataset.category=cat.id;b.textContent=cat.name;
+            b.draggable=true;
+            b.addEventListener('dragstart',ev=>{ if(!document.body.classList.contains('admin-mode')){ev.preventDefault();return;} ev.dataTransfer.setData('text/category',cat.id); });
+            b.addEventListener('dragover',ev=>{ if(document.body.classList.contains('admin-mode')) ev.preventDefault(); });
+            b.addEventListener('drop',ev=>{
+                if(!document.body.classList.contains('admin-mode')) return;
+                ev.preventDefault(); const from=ev.dataTransfer.getData('text/category'); const to=cat.id;
+                if(!from||from===to)return;
+                const ids=Array.from(categoryRow.querySelectorAll('.category-chip')).map(x=>x.dataset.category).filter(x=>x!=='all');
+                const fi=ids.indexOf(from), ti=ids.indexOf(to); if(fi<0||ti<0)return;
+                ids.splice(fi,1); ids.splice(ti,0,from); portalState.categoryOrder=ids;
+                savePortalState(); addCategoryChips(); showToast('تم حفظ ترتيب التصنيفات في السحابة');
+            });
+            categoryRow.appendChild(b);
         });
         categoryRow.querySelectorAll('.category-chip').forEach(b=>b.addEventListener('click',()=>{
             activeCategory=b.dataset.category;specialFilter='';
