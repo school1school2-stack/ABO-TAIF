@@ -479,14 +479,15 @@ body.admin-mode .card .admin-actions{display:flex}
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
     import { getFirestore, doc, setDoc, onSnapshot, deleteDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
+    // إعدادات مشروع Firebase: Baobaba1
     const firebaseConfig = {
-        apiKey: "AIzaSyDYUF6MuzyQQIqnd_IqFMGrx",
-        authDomain: "your-apps-3511e.firebaseapp.com",
-        projectId: "your-apps-3511e",
-        storageBucket: "your-apps-3511e.firebasestorage.app",
-        messagingSenderId: "309311377713",
-        appId: "1:309311377713:web:2fb740e8e687af40f2010",
-        measurementId: "G-MLCQ329BSV"
+        apiKey: "AIzaSyA7ReGXdeZHQ-T4rLH_4dUMUt4mtefpFfc",
+        authDomain: "baobaba1.firebaseapp.com",
+        projectId: "baobaba1",
+        storageBucket: "baobaba1.firebasestorage.app",
+        messagingSenderId: "394617239619",
+        appId: "1:394617239619:web:417190d8e033271ef7fcf6",
+        measurementId: "G-ZH06S3Q5ZJ"
     };
 
     const app = initializeApp(firebaseConfig);
@@ -636,7 +637,68 @@ body.admin-mode .card .admin-actions{display:flex}
     const addSiteButton = document.getElementById('addSiteButton');
     let activeCategory = 'all', specialFilter = '';
 
-    function savePortalState(){ localStorage.setItem(portalStorageKey, JSON.stringify(portalState)); }
+    let portalRemoteReady = false;
+    let portalSaveTimer = null;
+    function savePortalState(){
+        localStorage.setItem(portalStorageKey, JSON.stringify(portalState));
+        // مزامنة التغييرات إلى السحابة بعد اكتمال تحميل بياناتها الأولية.
+        if (portalRemoteReady) {
+            clearTimeout(portalSaveTimer);
+            portalSaveTimer = setTimeout(async () => {
+                try {
+                    await setDoc(doc(db, "portal_config", "portal_state"), {
+                        ...portalState,
+                        updatedAt: new Date().toISOString()
+                    });
+                    console.log("تمت مزامنة إعدادات البوابة مع Baobaba1");
+                } catch (error) {
+                    console.error("تعذرت مزامنة إعدادات البوابة:", error);
+                    showToast("تعذرت المزامنة السحابية؛ حُفظت التغييرات على هذا الجهاز");
+                }
+            }, 450);
+        }
+    }
+
+    // تحميل ومزامنة المفضلة والتصنيفات والتعديلات والمواقع المضافة بين الأجهزة.
+    onSnapshot(doc(db, "portal_config", "portal_state"), (snapshot) => {
+        if (snapshot.exists()) {
+            const cloudState = snapshot.data();
+            portalState = {
+                favorites: Array.isArray(cloudState.favorites) ? cloudState.favorites : [],
+                recent: Array.isArray(cloudState.recent) ? cloudState.recent : [],
+                edits: cloudState.edits && typeof cloudState.edits === "object" ? cloudState.edits : {},
+                hidden: Array.isArray(cloudState.hidden) ? cloudState.hidden : [],
+                custom: Array.isArray(cloudState.custom) ? cloudState.custom : []
+            };
+            localStorage.setItem(portalStorageKey, JSON.stringify(portalState));
+            // إعادة بناء البطاقات المضافة حديثاً وتحديث بياناتها المعروضة.
+            loadCustomSites();
+            allCards().forEach(card => {
+                const edit = portalState.edits[card.dataset.id];
+                if (edit) {
+                    if (edit.title) card.querySelector("h3").textContent = edit.title;
+                    if (edit.description) card.querySelector("p").textContent = edit.description;
+                    if (edit.url) card.href = edit.url;
+                    if (edit.category) card.dataset.category = edit.category;
+                }
+                if (card.querySelector(".favorite-toggle")) {
+                    card.querySelector(".favorite-toggle").classList.toggle("is-favorite", portalState.favorites.includes(card.dataset.id));
+                }
+            });
+            refreshPortal();
+        } else if (!portalRemoteReady) {
+            // أول مستخدم ينشئ مستند الحالة إذا لم يكن موجوداً في المشروع بعد.
+            const localState = JSON.parse(localStorage.getItem(portalStorageKey) || "{}");
+            portalState = { ...portalState, ...localState };
+            portalRemoteReady = true;
+            savePortalState();
+        }
+        portalRemoteReady = true;
+    }, (error) => {
+        console.error("خطأ في قراءة إعدادات البوابة من Firebase:", error);
+        quickStatus.textContent = "تعذر الاتصال بالسحابة؛ تعمل البوابة بالإعدادات المحفوظة على هذا الجهاز";
+        portalRemoteReady = false;
+    });
     function inferCategory(title){
         const found = categoryRules.find(c => c.keys.some(k => title.toLowerCase().includes(k.toLowerCase())));
         return found ? found.id : 'general';
