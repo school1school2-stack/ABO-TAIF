@@ -190,32 +190,31 @@
         }
 
         .toast.show { opacity: 1; transform: translateY(0); }
-    
-.portal-tools{max-width:1400px;margin:0 auto 26px;padding:0 20px}
-.search-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.search-box{flex:1 1 260px;min-width:190px;display:flex;align-items:center;gap:10px;padding:0 15px;height:48px;border:1px solid var(--card-border);border-radius:14px;background:var(--card-bg);color:var(--text-sub)}
-.search-box input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--text-main);font:inherit;font-size:1rem}
-.search-box kbd{border:1px solid var(--card-border);border-radius:6px;padding:2px 7px;font-size:.75rem}
-.tool-button,.category-chip{border:1px solid var(--card-border);background:var(--card-bg);color:var(--text-main);border-radius:12px;padding:11px 14px;font:700 .9rem 'Tajawal',sans-serif;cursor:pointer;transition:var(--transition)}
-.tool-button:hover,.category-chip:hover,.category-chip.active,.tool-button.active{border-color:var(--primary-glow);background:var(--primary-glow);color:white}
-.admin-button{border-color:var(--primary-glow)}
-.category-row{display:flex;gap:8px;overflow-x:auto;padding:14px 1px 5px;scrollbar-width:thin}
-.category-chip{white-space:nowrap;padding:8px 15px}
-.category-chip .cat-move{display:none;margin-inline-start:8px;border:0;border-radius:6px;padding:3px 6px;background:rgba(255,255,255,.18);color:inherit;cursor:pointer;font:inherit}
-body.admin-mode .category-chip .cat-move{display:inline-block}
-.category-chip .cat-move:disabled{opacity:.25;cursor:not-allowed}
-.quick-status{font-size:.85rem;color:var(--text-sub);padding:5px 2px}
-.card{min-height:190px}
-.card.is-hidden-by-filter{display:none!important}
-.card .favorite-toggle{position:absolute;top:12px;left:12px;border:0;background:transparent;color:#94a3b8;font-size:1.1rem;cursor:pointer;padding:5px;z-index:2}
-.card .favorite-toggle.is-favorite{color:#f5b942}
-.card .admin-actions{display:none;gap:7px;justify-content:center;margin-top:14px}
-body.admin-mode .card .admin-actions{display:flex}
-.card .admin-actions button{border:1px solid var(--card-border);background:var(--bg-color);color:var(--text-main);padding:7px 11px;border-radius:8px;font:700 .8rem 'Tajawal',sans-serif;cursor:pointer}
-.card .admin-actions button.delete-site{color:#ef4444}
-@media(max-width:600px){.portal-tools{padding:0 12px}.search-row{gap:7px}.tool-button{flex:1;padding:10px 8px;font-size:.82rem}.search-box{flex-basis:100%}.card{padding:23px 15px}}
 
-</style>
+        .portal-tools{max-width:1400px;margin:0 auto 26px;padding:0 20px}
+        .search-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+        .search-box{flex:1 1 260px;min-width:190px;display:flex;align-items:center;gap:10px;padding:0 15px;height:48px;border:1px solid var(--card-border);border-radius:14px;background:var(--card-bg);color:var(--text-sub)}
+        .search-box input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--text-main);font:inherit;font-size:1rem}
+        .search-box kbd{border:1px solid var(--card-border);border-radius:6px;padding:2px 7px;font-size:.75rem}
+        .tool-button,.category-chip{border:1px solid var(--card-border);background:var(--card-bg);color:var(--text-main);border-radius:12px;padding:11px 14px;font:700 .9rem 'Tajawal',sans-serif;cursor:pointer;transition:var(--transition)}
+        .tool-button:hover,.category-chip:hover,.category-chip.active,.tool-button.active{border-color:var(--primary-glow);background:var(--primary-glow);color:white}
+        .admin-button{border-color:var(--primary-glow)}
+        .category-row{display:flex;gap:8px;overflow-x:auto;padding:14px 1px 5px;scrollbar-width:thin}
+        .category-chip{white-space:nowrap;padding:8px 15px}
+        .category-chip .cat-move{display:none;margin-inline-start:8px;border:0;border-radius:6px;padding:3px 6px;background:rgba(255,255,255,.18);color:inherit;cursor:pointer;font:inherit}
+        body.admin-mode .category-chip .cat-move{display:inline-block}
+        .category-chip .cat-move:disabled{opacity:.25;cursor:not-allowed}
+        .quick-status{font-size:.85rem;color:var(--text-sub);padding:5px 2px}
+        .card{min-height:190px}
+        .card.is-hidden-by-filter{display:none!important}
+        .card .favorite-toggle{position:absolute;top:12px;left:12px;border:0;background:transparent;color:#94a3b8;font-size:1.1rem;cursor:pointer;padding:5px;z-index:2}
+        .card .favorite-toggle.is-favorite{color:#f5b942}
+        .card .admin-actions{display:none;gap:7px;justify-content:center;margin-top:14px}
+        body.admin-mode .card .admin-actions{display:flex}
+        .card .admin-actions button{border:1px solid var(--card-border);background:var(--bg-color);color:var(--text-main);padding:7px 11px;border-radius:8px;font:700 .8rem 'Tajawal',sans-serif;cursor:pointer}
+        .card .admin-actions button.delete-site{color:#ef4444}
+        @media(max-width:600px){.portal-tools{padding:0 12px}.search-row{gap:7px}.tool-button{flex:1;padding:10px 8px;font-size:.82rem}.search-box{flex-basis:100%}.card{padding:23px 15px}}
+    </style>
 </head>
 <body data-theme="dark">
 
@@ -242,9 +241,8 @@ body.admin-mode .card .admin-actions{display:flex}
     <button class="tool-button" id="addSiteButton" style="display:none"><i class="fas fa-plus"></i> إضافة موقع</button>
   </div>
   <div class="category-row" id="categoryRow"></div>
-  <div class="quick-status" id="quickStatus">جميع منصاتك وأدواتك في مكان واحد</div>
+  <div class="quick-status" id="quickStatus">جاري الاتصال بالسحابة...</div>
 </section>
-
 
 <div class="container" id="cardsContainer">
 
@@ -423,7 +421,6 @@ body.admin-mode .card .admin-actions{display:flex}
         <p>نظام يومي لتسجيل ومتابعة حضور وغياب وسلوكيات الطلاب.</p>
     </a>
 
-
     <!-- 26. معرب القرآن الكريم -->
     <a href="https://school1school2-stack.github.io/Qran11/" class="card" target="_blank" rel="noopener noreferrer" data-id="26">
         <div class="icon-box c12"><i class="fas fa-book-quran"></i></div>
@@ -480,7 +477,7 @@ body.admin-mode .card .admin-actions{display:flex}
 <!-- برمجية الربط بالسحابة وإدارة الترتيب -->
 <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-    import { initializeFirestore, doc, setDoc, getDoc, onSnapshot, deleteDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+    import { getFirestore, doc, setDoc, onSnapshot, deleteDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
     // إعدادات مشروع Firebase: Baobaba1
     const firebaseConfig = {
@@ -494,13 +491,7 @@ body.admin-mode .card .admin-actions{display:flex}
     };
 
     const app = initializeApp(firebaseConfig);
-
-    // توافق أفضل مع بعض متصفحات الجوال والشبكات التي تمنع اتصال Firestore الافتراضي.
-    // Force Long Polling يحوّل الاتصال إلى طلبات HTTP متتابعة بدلاً من WebChannel.
-    const db = initializeFirestore(app, {
-        experimentalForceLongPolling: true,
-        useFetchStreams: false
-    });
+    const db = getFirestore(app);
 
     const container = document.getElementById('cardsContainer');
     const settingsModal = document.getElementById('settingsModal');
@@ -553,7 +544,6 @@ body.admin-mode .card .admin-actions{display:flex}
     async function saveSettings() {
         const inputs = Array.from(document.querySelectorAll('.order-input'));
         
-        // ترتيب العناصر حسب الرقم المكتوب
         inputs.sort((a, b) => {
             const valA = parseInt(a.value) || 999;
             const valB = parseInt(b.value) || 999;
@@ -574,7 +564,7 @@ body.admin-mode .card .admin-actions{display:flex}
             showToast('تم حفظ الترتيب بالسحابة بنجاح!');
         } catch (error) {
             console.error("خطأ أثناء الحفظ بالسحابة:", error);
-            showToast('حدث خطأ أثناء الحفظ');
+            showToast('حدث خطأ أثناء الحفظ: ' + (error.code || error.message));
         } finally {
             saveBtn.disabled = false;
         }
@@ -602,7 +592,6 @@ body.admin-mode .card .admin-actions{display:flex}
         }
     }, (error) => {
         console.error('Cards order sync failed:', error);
-        quickStatus.textContent = '⚠ تعذر تحميل ترتيب البطاقات من السحابة: ' + (error.code || error.message);
     });
 
     async function resetOrderCloud() {
@@ -625,8 +614,7 @@ body.admin-mode .card .admin-actions{display:flex}
         }, 2500);
     }
 
-
-    // إدارة عملية للمواقع والمفضلة والبحث؛ تحفظ الإعدادات على هذا المتصفح.
+    // إدارة عملية للمواقع والمفضلة والبحث مع مزامنة سحابية كاملة
     const portalStorageKey = 'abdulaziz_portal_v2';
     let portalState = { favorites: [], recent: [], edits: {}, hidden: [], custom: [], categoryOrder: [] };
     try {
@@ -648,110 +636,67 @@ body.admin-mode .card .admin-actions{display:flex}
     let activeCategory = 'all', specialFilter = '';
 
     let portalRemoteReady = false;
-    let portalSaveTimer = null;
-    async function savePortalState(immediate = false){
+    let syncStatusText = 'جاري الاتصال بالسحابة...';
+
+    async function savePortalState() {
         localStorage.setItem(portalStorageKey, JSON.stringify(portalState));
         if (!portalRemoteReady) {
-            quickStatus.textContent = '⚠ لم يكتمل الاتصال بالسحابة؛ التغيير محفوظ على هذا الجهاز فقط';
+            syncStatusText = '⚠ لم يكتمل الاتصال بالسحابة بعد';
+            refreshPortal();
             return false;
         }
-        const writeCloud = async () => {
-            try {
-                await setDoc(doc(db, 'portal_config', 'portal_state'), {
-                    ...portalState,
-                    updatedAt: new Date().toISOString(),
-                    updatedBy: 'portal-client'
-                }, { merge: true });
-                quickStatus.textContent = '✓ تمت مزامنة التغييرات مع جميع أجهزتك';
-                console.log('Portal state synced to Baobaba1');
-                return true;
-            } catch (error) {
-                console.error('Portal cloud save failed:', error);
-                quickStatus.textContent = '⚠ فشلت المزامنة: ' + (error.code || error.message);
-                showToast('لم يُحفظ التعديل في السحابة: ' + (error.code || error.message));
-                return false;
-            }
-        };
-        if (immediate) {
-            clearTimeout(portalSaveTimer);
-            return await writeCloud();
+        try {
+            syncStatusText = 'جاري الحفظ في السحابة...';
+            refreshPortal();
+            await setDoc(doc(db, 'portal_config', 'portal_state'), {
+                favorites: portalState.favorites || [],
+                recent: portalState.recent || [],
+                edits: portalState.edits || {},
+                hidden: portalState.hidden || [],
+                custom: portalState.custom || [],
+                categoryOrder: portalState.categoryOrder || [],
+                updatedAt: new Date().toISOString()
+            });
+            syncStatusText = '✓ متزامن مع السحابة';
+            refreshPortal();
+            return true;
+        } catch (error) {
+            console.error('Portal cloud save failed:', error);
+            syncStatusText = '⚠ فشل الحفظ السحابي (' + (error.code || error.message) + ')';
+            refreshPortal();
+            showToast('تعذر الحفظ في السحابة: ' + (error.code || error.message));
+            return false;
         }
-        clearTimeout(portalSaveTimer);
-        portalSaveTimer = setTimeout(() => { writeCloud(); }, 250);
-        return true;
     }
 
-    // تهيئة اتصال Firestore والتحقق من القراءة والكتابة فعلياً قبل إعلان الجاهزية.
-    async function startPortalCloudSync(){
-        const stateRef = doc(db, "portal_config", "portal_state");
-        quickStatus.textContent = '⏳ يجري الاتصال بقاعدة البيانات…';
-        try {
-            const firstRead = await getDoc(stateRef);
-            if (!firstRead.exists()) {
-                const localState = JSON.parse(localStorage.getItem(portalStorageKey) || "{}");
-                portalState = { ...portalState, ...localState };
-                await setDoc(stateRef, {
-                    ...portalState,
-                    updatedAt: new Date().toISOString(),
-                    updatedBy: 'portal-client-initial'
-                });
-            } else {
-                const cloudState = firstRead.data();
-                portalState = {
-                    favorites: Array.isArray(cloudState.favorites) ? cloudState.favorites : [],
-                    recent: Array.isArray(cloudState.recent) ? cloudState.recent : [],
-                    edits: cloudState.edits && typeof cloudState.edits === "object" ? cloudState.edits : {},
-                    hidden: Array.isArray(cloudState.hidden) ? cloudState.hidden : [],
-                    custom: Array.isArray(cloudState.custom) ? cloudState.custom : [],
-                    categoryOrder: Array.isArray(cloudState.categoryOrder) ? cloudState.categoryOrder : []
-                };
-                localStorage.setItem(portalStorageKey, JSON.stringify(portalState));
-            }
-            portalRemoteReady = true;
-            quickStatus.textContent = '✓ تم الاتصال بقاعدة Baobaba1 بنجاح';
-            onSnapshot(stateRef, (snapshot) => {
-                if (!snapshot.exists()) return;
-                const cloudState = snapshot.data();
-                portalState = {
-                    favorites: Array.isArray(cloudState.favorites) ? cloudState.favorites : [],
-                    recent: Array.isArray(cloudState.recent) ? cloudState.recent : [],
-                    edits: cloudState.edits && typeof cloudState.edits === "object" ? cloudState.edits : {},
-                    hidden: Array.isArray(cloudState.hidden) ? cloudState.hidden : [],
-                    custom: Array.isArray(cloudState.custom) ? cloudState.custom : [],
-                    categoryOrder: Array.isArray(cloudState.categoryOrder) ? cloudState.categoryOrder : []
-                };
-                localStorage.setItem(portalStorageKey, JSON.stringify(portalState));
-                loadCustomSites();
-                allCards().forEach(card => {
-                    const edit = portalState.edits[card.dataset.id];
-                    if (edit) {
-                        if (edit.title) card.querySelector("h3").textContent = edit.title;
-                        if (edit.description) card.querySelector("p").textContent = edit.description;
-                        if (edit.url) card.href = edit.url;
-                        if (edit.category) card.dataset.category = edit.category;
-                    }
-                    const fav = card.querySelector(".favorite-toggle");
-                    if (fav) fav.classList.toggle("is-favorite", portalState.favorites.includes(card.dataset.id));
-                });
-                refreshPortal();
-                quickStatus.textContent = '✓ متصل بالسحابة؛ آخر تحديث: ' + (cloudState.updatedAt ? new Date(cloudState.updatedAt).toLocaleString('ar-SA') : 'تم التحميل');
-            }, (error) => {
-                console.error('Portal state listener failed:', error);
-                quickStatus.textContent = '⚠ تعذر استقبال التحديثات: ' + (error.code || error.message);
-            });
-        } catch (error) {
-            console.error('Portal cloud initialization failed:', error);
-            portalRemoteReady = false;
-            const firebaseError = error.code || error.message || 'unknown';
-            quickStatus.textContent = '⚠ فشل اتصال Firebase: ' + firebaseError;
-            if (firebaseError.includes('unavailable')) {
-                showToast('تعذر الوصول إلى Firestore عبر الشبكة الحالية. جرّب فتح البوابة من Chrome أو شبكة أخرى.');
-            } else {
-                showToast('لم يتم الاتصال بقاعدة البيانات: ' + firebaseError);
-            }
+    onSnapshot(doc(db, 'portal_config', 'portal_state'), async (snapshot) => {
+        portalRemoteReady = true;
+        if (snapshot.exists()) {
+            const cloudState = snapshot.data();
+            portalState = {
+                favorites: Array.isArray(cloudState.favorites) ? cloudState.favorites : [],
+                recent: Array.isArray(cloudState.recent) ? cloudState.recent : [],
+                edits: cloudState.edits && typeof cloudState.edits === 'object' ? cloudState.edits : {},
+                hidden: Array.isArray(cloudState.hidden) ? cloudState.hidden : [],
+                custom: Array.isArray(cloudState.custom) ? cloudState.custom : [],
+                categoryOrder: Array.isArray(cloudState.categoryOrder) ? cloudState.categoryOrder : []
+            };
+            localStorage.setItem(portalStorageKey, JSON.stringify(portalState));
+            loadCustomSites();
+            allCards().forEach(decorateCard);
+            addCategoryChips();
+            syncStatusText = '✓ متصل بالسحابة';
+            refreshPortal();
+        } else {
+            await savePortalState();
         }
-    }
-    startPortalCloudSync();
+    }, (error) => {
+        portalRemoteReady = false;
+        console.error('Firebase read error:', error);
+        syncStatusText = '⚠ خطأ في الاتصال بالسحابة: ' + (error.code || error.message);
+        refreshPortal();
+    });
+
     function inferCategory(title){
         const found = categoryRules.find(c => c.keys.some(k => title.toLowerCase().includes(k.toLowerCase())));
         return found ? found.id : 'general';
@@ -771,15 +716,19 @@ body.admin-mode .card .admin-actions{display:flex}
         card.querySelector('h3').textContent=title.trim(); card.querySelector('p').textContent=description.trim();
         card.href=url.trim(); card.dataset.category=cat.id;
         refreshPortal();
-        const synced = await savePortalState(true);
+        const synced = await savePortalState();
         if (synced) showToast('تم نقل الموقع وحفظ التصنيف في السحابة لجميع الأجهزة');
     }
-    function deleteSite(card){
+
+    async function deleteSite(card){
         const id=card.dataset.id;
         if(!confirm(`هل تريد إخفاء «${card.querySelector('h3').textContent}» من البوابة؟`))return;
         portalState.hidden=[...new Set([...portalState.hidden,id])];
-        savePortalState(); refreshPortal(); showToast('تم إخفاء الموقع من البوابة');
+        refreshPortal();
+        const synced = await savePortalState();
+        if (synced) showToast('تم إخفاء الموقع ومزامنته مع السحابة');
     }
+
     function decorateCard(card){
         const id=card.dataset.id, edit=portalState.edits[id];
         if(edit){
@@ -793,11 +742,12 @@ body.admin-mode .card .admin-actions{display:flex}
             const star=document.createElement('button');
             star.type='button';star.className='favorite-toggle';star.title='إضافة إلى المفضلة';
             star.innerHTML='<i class="fas fa-star"></i>';
-            star.addEventListener('click',ev=>{
+            star.addEventListener('click', async ev=>{
                 ev.preventDefault();ev.stopPropagation();
                 const at=portalState.favorites.indexOf(id);
                 if(at>=0)portalState.favorites.splice(at,1);else portalState.favorites.push(id);
-                savePortalState();refreshPortal();
+                refreshPortal();
+                await savePortalState();
             });
             card.appendChild(star);
         }
@@ -809,11 +759,16 @@ body.admin-mode .card .admin-actions{display:flex}
         }
         actions.querySelector('.edit-site').onclick=ev=>{ev.preventDefault();ev.stopPropagation();editSite(card);};
         actions.querySelector('.delete-site').onclick=ev=>{ev.preventDefault();ev.stopPropagation();deleteSite(card);};
-        card.addEventListener('click',ev=>{
-            if(document.body.classList.contains('admin-mode')){ev.preventDefault();return;}
-            portalState.recent=[id,...portalState.recent.filter(x=>x!==id)].slice(0,8);savePortalState();
-        });
+        if(!card.dataset.clickBound){
+            card.dataset.clickBound='1';
+            card.addEventListener('click',ev=>{
+                if(document.body.classList.contains('admin-mode')){ev.preventDefault();return;}
+                portalState.recent=[id,...portalState.recent.filter(x=>x!==id)].slice(0,8);
+                savePortalState();
+            });
+        }
     }
+
     function loadCustomSites(){
         (portalState.custom||[]).forEach(site=>{
             if(document.querySelector(`[data-id="${site.id}"]`))return;
@@ -824,7 +779,8 @@ body.admin-mode .card .admin-actions{display:flex}
             container.appendChild(card);
         });
     }
-    function addSite(){
+
+    async function addSite(){
         const title=prompt('اسم الموقع الجديد:');if(!title||!title.trim())return;
         const url=prompt('رابط الموقع ويبدأ بـ https://:');
         if(!url||!/^https?:\/\//i.test(url.trim())){alert('أدخل رابطاً صحيحاً يبدأ بـ https://');return;}
@@ -835,14 +791,18 @@ body.admin-mode .card .admin-actions{display:flex}
         const site={id,title:title.trim(),url:url.trim(),description:description.trim(),category:cat.id};
         portalState.custom.push(site);loadCustomSites();
         const card=document.querySelector(`[data-id="${id}"]`);if(card)decorateCard(card);
-        savePortalState();refreshPortal();showToast('تمت إضافة الموقع');
+        refreshPortal();
+        const synced = await savePortalState();
+        if (synced) showToast('تمت إضافة الموقع وحفظه في السحابة');
     }
-    function persistCategoryOrder(ids){
+
+    async function persistCategoryOrder(ids){
         portalState.categoryOrder = ids;
-        savePortalState();
         addCategoryChips();
-        showToast('تم حفظ ترتيب التصنيفات');
+        const synced = await savePortalState();
+        if (synced) showToast('تم حفظ ترتيب التصنيفات في السحابة');
     }
+
     function addCategoryChips(){
         categoryRow.innerHTML='<button class="category-chip active" data-category="all">الكل</button>';
         const savedOrder = Array.isArray(portalState.categoryOrder) ? portalState.categoryOrder : [];
@@ -884,6 +844,7 @@ body.admin-mode .card .admin-actions{display:flex}
         });
         categoryRow.querySelector('[data-category="all"]').addEventListener('click',()=>{activeCategory='all';specialFilter='';refreshPortal();});
     }
+
     function refreshPortal(){
         const q=searchInput.value.trim().toLowerCase();let shown=0;
         allCards().forEach(card=>{
@@ -897,7 +858,7 @@ body.admin-mode .card .admin-actions{display:flex}
             if(visible)shown++;
         });
         categoryRow.querySelectorAll('.category-chip').forEach(b=>b.classList.toggle('active',!specialFilter&&b.dataset.category===activeCategory));
-        quickStatus.textContent=`يعرض ${shown} من ${allCards().length} منصة وأداة`;
+        quickStatus.textContent=`يعرض ${shown} من ${allCards().length} منصة وأداة | ${syncStatusText}`;
     }
 
     loadCustomSites();
@@ -927,7 +888,6 @@ body.admin-mode .card .admin-actions{display:flex}
         if(ev.key==='Escape'){searchInput.value='';searchInput.blur();refreshPortal();}
     });
     refreshPortal();
-
 
     saveBtn.addEventListener('click', saveSettings);
     resetBtn.addEventListener('click', resetOrderCloud);
