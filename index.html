@@ -477,7 +477,7 @@
 <!-- برمجية الربط بالسحابة وإدارة الترتيب -->
 <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-    import { getFirestore, doc, setDoc, onSnapshot, deleteDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+    import { initializeFirestore, doc, setDoc, onSnapshot, deleteDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
     // إعدادات مشروع Firebase: Baobaba1
     const firebaseConfig = {
@@ -491,7 +491,11 @@
     };
 
     const app = initializeApp(firebaseConfig);
-    const db = getFirestore(app);
+    // تفعيل Long Polling لتجاوز تعثر اتصال Firestore عبر بعض الشبكات والمتصفحات
+    const db = initializeFirestore(app, {
+        experimentalForceLongPolling: true,
+        useFetchStreams: false
+    });
 
     const container = document.getElementById('cardsContainer');
     const settingsModal = document.getElementById('settingsModal');
