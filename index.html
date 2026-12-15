@@ -190,7 +190,29 @@
         }
 
         .toast.show { opacity: 1; transform: translateY(0); }
-    </style>
+    
+.portal-tools{max-width:1400px;margin:0 auto 26px;padding:0 20px}
+.search-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.search-box{flex:1 1 260px;min-width:190px;display:flex;align-items:center;gap:10px;padding:0 15px;height:48px;border:1px solid var(--card-border);border-radius:14px;background:var(--card-bg);color:var(--text-sub)}
+.search-box input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--text-main);font:inherit;font-size:1rem}
+.search-box kbd{border:1px solid var(--card-border);border-radius:6px;padding:2px 7px;font-size:.75rem}
+.tool-button,.category-chip{border:1px solid var(--card-border);background:var(--card-bg);color:var(--text-main);border-radius:12px;padding:11px 14px;font:700 .9rem 'Tajawal',sans-serif;cursor:pointer;transition:var(--transition)}
+.tool-button:hover,.category-chip:hover,.category-chip.active,.tool-button.active{border-color:var(--primary-glow);background:var(--primary-glow);color:white}
+.admin-button{border-color:var(--primary-glow)}
+.category-row{display:flex;gap:8px;overflow-x:auto;padding:14px 1px 5px;scrollbar-width:thin}
+.category-chip{white-space:nowrap;padding:8px 15px}
+.quick-status{font-size:.85rem;color:var(--text-sub);padding:5px 2px}
+.card{min-height:190px}
+.card.is-hidden-by-filter{display:none!important}
+.card .favorite-toggle{position:absolute;top:12px;left:12px;border:0;background:transparent;color:#94a3b8;font-size:1.1rem;cursor:pointer;padding:5px;z-index:2}
+.card .favorite-toggle.is-favorite{color:#f5b942}
+.card .admin-actions{display:none;gap:7px;justify-content:center;margin-top:14px}
+body.admin-mode .card .admin-actions{display:flex}
+.card .admin-actions button{border:1px solid var(--card-border);background:var(--bg-color);color:var(--text-main);padding:7px 11px;border-radius:8px;font:700 .8rem 'Tajawal',sans-serif;cursor:pointer}
+.card .admin-actions button.delete-site{color:#ef4444}
+@media(max-width:600px){.portal-tools{padding:0 12px}.search-row{gap:7px}.tool-button{flex:1;padding:10px 8px;font-size:.82rem}.search-box{flex-basis:100%}.card{padding:23px 15px}}
+
+</style>
 </head>
 <body data-theme="dark">
 
@@ -207,6 +229,19 @@
     <h1>بوابة عبد العزيز الفيفي الرقمية</h1>
     <p>حلول تعليمية • تقنيات ذكية • خدمات رقمية</p>
 </header>
+
+<section class="portal-tools" id="portalTools">
+  <div class="search-row">
+    <div class="search-box"><i class="fas fa-search"></i><input id="siteSearch" type="search" placeholder="ابحث عن منصة أو أداة..." aria-label="البحث عن موقع"><kbd>/</kbd></div>
+    <button class="tool-button" id="favoritesFilter"><i class="fas fa-star"></i> المفضلة</button>
+    <button class="tool-button" id="recentFilter"><i class="fas fa-clock"></i> آخر ما فتحت</button>
+    <button class="tool-button admin-button" id="adminToggle"><i class="fas fa-sliders"></i> إدارة المواقع</button>
+    <button class="tool-button" id="addSiteButton" style="display:none"><i class="fas fa-plus"></i> إضافة موقع</button>
+  </div>
+  <div class="category-row" id="categoryRow"></div>
+  <div class="quick-status" id="quickStatus">جميع منصاتك وأدواتك في مكان واحد</div>
+</section>
+
 
 <div class="container" id="cardsContainer">
 
@@ -578,6 +613,167 @@
             toast.classList.remove('show');
         }, 2500);
     }
+
+
+    // إدارة عملية للمواقع والمفضلة والبحث؛ تحفظ الإعدادات على هذا المتصفح.
+    const portalStorageKey = 'abdulaziz_portal_v2';
+    let portalState = { favorites: [], recent: [], edits: {}, hidden: [], custom: [] };
+    try {
+        portalState = { ...portalState, ...JSON.parse(localStorage.getItem(portalStorageKey) || '{}') };
+    } catch (e) { console.warn('تعذر قراءة إعدادات البوابة المحلية', e); }
+
+    const categoryRules = [
+        { id:'education', name:'التعليم والطلاب', keys:['طالب','طلاب','معلم','معلمين','سلوك','متابعة','حضور','غياب','فصل','مدرسة'] },
+        { id:'tests', name:'الاختبارات والقدرات', keys:['قدرات','اختبار','أسئلة','تصحيح','محاكي'] },
+        { id:'analysis', name:'الإدارة والتحليل', keys:['تحليل','نتائج','عملاء','أسماء'] },
+        { id:'language', name:'القرآن واللغة العربية', keys:['قرآن','معرب','كفايات','لغة','ذكر'] },
+        { id:'tools', name:'الأدوات التقنية', keys:['محول','txt','خزنة','أوامر','روابط','تاريخ'] },
+        { id:'general', name:'الخدمات العامة', keys:[] }
+    ];
+    const categoryRow = document.getElementById('categoryRow');
+    const searchInput = document.getElementById('siteSearch');
+    const quickStatus = document.getElementById('quickStatus');
+    const addSiteButton = document.getElementById('addSiteButton');
+    let activeCategory = 'all', specialFilter = '';
+
+    function savePortalState(){ localStorage.setItem(portalStorageKey, JSON.stringify(portalState)); }
+    function inferCategory(title){
+        const found = categoryRules.find(c => c.keys.some(k => title.toLowerCase().includes(k.toLowerCase())));
+        return found ? found.id : 'general';
+    }
+    function allCards(){ return Array.from(document.querySelectorAll('#cardsContainer .card')); }
+
+    function editSite(card){
+        const id=card.dataset.id;
+        const title=prompt('اسم الموقع:',card.querySelector('h3').textContent); if(title===null||!title.trim())return;
+        const url=prompt('رابط الموقع:',card.href); if(url===null||!/^https?:\/\//i.test(url.trim())){alert('أدخل رابطاً صحيحاً يبدأ بـ https://');return;}
+        const description=prompt('وصف مختصر:',card.querySelector('p').textContent); if(description===null)return;
+        const choices=categoryRules.map((c,i)=>`${i+1}. ${c.name}`).join('\n');
+        const defaultCat=Math.max(1,categoryRules.findIndex(c=>c.id===card.dataset.category)+1);
+        const number=prompt('اختر رقم التصنيف:\n'+choices,String(defaultCat)); if(number===null)return;
+        const cat=categoryRules[Number(number)-1]||categoryRules[5];
+        portalState.edits[id]={title:title.trim(),url:url.trim(),description:description.trim(),category:cat.id};
+        card.querySelector('h3').textContent=title.trim(); card.querySelector('p').textContent=description.trim();
+        card.href=url.trim(); card.dataset.category=cat.id;
+        savePortalState(); refreshPortal(); showToast('تم تحديث بيانات الموقع');
+    }
+    function deleteSite(card){
+        const id=card.dataset.id;
+        if(!confirm(`هل تريد إخفاء «${card.querySelector('h3').textContent}» من البوابة؟`))return;
+        portalState.hidden=[...new Set([...portalState.hidden,id])];
+        savePortalState(); refreshPortal(); showToast('تم إخفاء الموقع من البوابة');
+    }
+    function decorateCard(card){
+        const id=card.dataset.id, edit=portalState.edits[id];
+        if(edit){
+            if(edit.title)card.querySelector('h3').textContent=edit.title;
+            if(edit.description)card.querySelector('p').textContent=edit.description;
+            if(edit.url)card.href=edit.url;
+            if(edit.category)card.dataset.category=edit.category;
+        }
+        if(!card.dataset.category)card.dataset.category=inferCategory(card.querySelector('h3').textContent);
+        if(!card.querySelector('.favorite-toggle')){
+            const star=document.createElement('button');
+            star.type='button';star.className='favorite-toggle';star.title='إضافة إلى المفضلة';
+            star.innerHTML='<i class="fas fa-star"></i>';
+            star.addEventListener('click',ev=>{
+                ev.preventDefault();ev.stopPropagation();
+                const at=portalState.favorites.indexOf(id);
+                if(at>=0)portalState.favorites.splice(at,1);else portalState.favorites.push(id);
+                savePortalState();refreshPortal();
+            });
+            card.appendChild(star);
+        }
+        let actions=card.querySelector('.admin-actions');
+        if(!actions){
+            actions=document.createElement('div');actions.className='admin-actions';
+            actions.innerHTML='<button type="button" class="edit-site"><i class="fas fa-pen"></i> تعديل</button><button type="button" class="delete-site"><i class="fas fa-trash"></i> إخفاء</button>';
+            card.appendChild(actions);
+        }
+        actions.querySelector('.edit-site').onclick=ev=>{ev.preventDefault();ev.stopPropagation();editSite(card);};
+        actions.querySelector('.delete-site').onclick=ev=>{ev.preventDefault();ev.stopPropagation();deleteSite(card);};
+        card.addEventListener('click',ev=>{
+            if(document.body.classList.contains('admin-mode')){ev.preventDefault();return;}
+            portalState.recent=[id,...portalState.recent.filter(x=>x!==id)].slice(0,8);savePortalState();
+        });
+    }
+    function loadCustomSites(){
+        (portalState.custom||[]).forEach(site=>{
+            if(document.querySelector(`[data-id="${site.id}"]`))return;
+            const card=document.createElement('a');card.href=site.url;card.target='_blank';card.rel='noopener noreferrer';
+            card.className='card';card.dataset.id=site.id;card.dataset.category=site.category;
+            card.innerHTML='<div class="icon-box c15"><i class="fas fa-globe"></i></div><h3></h3><p></p>';
+            card.querySelector('h3').textContent=site.title;card.querySelector('p').textContent=site.description;
+            container.appendChild(card);
+        });
+    }
+    function addSite(){
+        const title=prompt('اسم الموقع الجديد:');if(!title||!title.trim())return;
+        const url=prompt('رابط الموقع ويبدأ بـ https://:');
+        if(!url||!/^https?:\/\//i.test(url.trim())){alert('أدخل رابطاً صحيحاً يبدأ بـ https://');return;}
+        const description=prompt('وصف مختصر للموقع:')||'منصة وأداة ضمن بوابة الأعمال';
+        const choices=categoryRules.map((c,i)=>`${i+1}. ${c.name}`).join('\n');
+        const number=prompt('اختر رقم التصنيف:\n'+choices,'6');if(number===null)return;
+        const cat=categoryRules[Number(number)-1]||categoryRules[5],id='custom-'+Date.now();
+        const site={id,title:title.trim(),url:url.trim(),description:description.trim(),category:cat.id};
+        portalState.custom.push(site);loadCustomSites();
+        const card=document.querySelector(`[data-id="${id}"]`);if(card)decorateCard(card);
+        savePortalState();refreshPortal();showToast('تمت إضافة الموقع');
+    }
+    function addCategoryChips(){
+        categoryRow.innerHTML='<button class="category-chip active" data-category="all">الكل</button>';
+        categoryRules.forEach(cat=>{
+            const b=document.createElement('button');b.className='category-chip';b.dataset.category=cat.id;b.textContent=cat.name;categoryRow.appendChild(b);
+        });
+        categoryRow.querySelectorAll('.category-chip').forEach(b=>b.addEventListener('click',()=>{
+            activeCategory=b.dataset.category;specialFilter='';
+            document.getElementById('favoritesFilter').classList.remove('active');
+            document.getElementById('recentFilter').classList.remove('active');refreshPortal();
+        }));
+    }
+    function refreshPortal(){
+        const q=searchInput.value.trim().toLowerCase();let shown=0;
+        allCards().forEach(card=>{
+            const id=card.dataset.id,title=card.querySelector('h3').textContent.toLowerCase(),desc=card.querySelector('p').textContent.toLowerCase();
+            const textMatch=!q||title.includes(q)||desc.includes(q);
+            const catMatch=activeCategory==='all'||card.dataset.category===activeCategory;
+            const specialMatch=specialFilter==='favorites'?portalState.favorites.includes(id):specialFilter==='recent'?portalState.recent.includes(id):true;
+            const visible=textMatch&&catMatch&&specialMatch&&!portalState.hidden.includes(id);
+            card.classList.toggle('is-hidden-by-filter',!visible);
+            card.querySelector('.favorite-toggle').classList.toggle('is-favorite',portalState.favorites.includes(id));
+            if(visible)shown++;
+        });
+        categoryRow.querySelectorAll('.category-chip').forEach(b=>b.classList.toggle('active',!specialFilter&&b.dataset.category===activeCategory));
+        quickStatus.textContent=`يعرض ${shown} من ${allCards().length} منصة وأداة`;
+    }
+
+    loadCustomSites();
+    allCards().forEach(decorateCard);
+    addCategoryChips();
+    document.getElementById('adminToggle').addEventListener('click',()=>{
+        const enabled=document.body.classList.toggle('admin-mode');
+        document.getElementById('adminToggle').classList.toggle('active',enabled);
+        document.getElementById('adminToggle').innerHTML=enabled?'<i class="fas fa-check"></i> إنهاء الإدارة':'<i class="fas fa-sliders"></i> إدارة المواقع';
+        addSiteButton.style.display=enabled?'inline-flex':'none';
+    });
+    addSiteButton.addEventListener('click',addSite);
+    document.getElementById('favoritesFilter').addEventListener('click',ev=>{
+        specialFilter=specialFilter==='favorites'?'':'favorites';activeCategory='all';
+        ev.currentTarget.classList.toggle('active',specialFilter==='favorites');
+        document.getElementById('recentFilter').classList.remove('active');refreshPortal();
+    });
+    document.getElementById('recentFilter').addEventListener('click',ev=>{
+        specialFilter=specialFilter==='recent'?'':'recent';activeCategory='all';
+        ev.currentTarget.classList.toggle('active',specialFilter==='recent');
+        document.getElementById('favoritesFilter').classList.remove('active');refreshPortal();
+    });
+    searchInput.addEventListener('input',refreshPortal);
+    document.addEventListener('keydown',ev=>{
+        if(ev.key==='/'&&!['INPUT','TEXTAREA'].includes(document.activeElement.tagName)){ev.preventDefault();searchInput.focus();}
+        if(ev.key==='Escape'){searchInput.value='';searchInput.blur();refreshPortal();}
+    });
+    refreshPortal();
+
 
     saveBtn.addEventListener('click', saveSettings);
     resetBtn.addEventListener('click', resetOrderCloud);
