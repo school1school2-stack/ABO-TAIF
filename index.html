@@ -201,6 +201,9 @@
 .admin-button{border-color:var(--primary-glow)}
 .category-row{display:flex;gap:8px;overflow-x:auto;padding:14px 1px 5px;scrollbar-width:thin}
 .category-chip{white-space:nowrap;padding:8px 15px}
+.category-chip .cat-move{display:none;margin-inline-start:8px;border:0;border-radius:6px;padding:3px 6px;background:rgba(255,255,255,.18);color:inherit;cursor:pointer;font:inherit}
+body.admin-mode .category-chip .cat-move{display:inline-block}
+.category-chip .cat-move:disabled{opacity:.25;cursor:not-allowed}
 .quick-status{font-size:.85rem;color:var(--text-sub);padding:5px 2px}
 .card{min-height:190px}
 .card.is-hidden-by-filter{display:none!important}
@@ -789,6 +792,12 @@ body.admin-mode .card .admin-actions{display:flex}
         const card=document.querySelector(`[data-id="${id}"]`);if(card)decorateCard(card);
         savePortalState();refreshPortal();showToast('تمت إضافة الموقع');
     }
+    function persistCategoryOrder(ids){
+        portalState.categoryOrder = ids;
+        savePortalState();
+        addCategoryChips();
+        showToast('تم حفظ ترتيب التصنيفات');
+    }
     function addCategoryChips(){
         categoryRow.innerHTML='<button class="category-chip active" data-category="all">الكل</button>';
         const savedOrder = Array.isArray(portalState.categoryOrder) ? portalState.categoryOrder : [];
@@ -796,27 +805,39 @@ body.admin-mode .card .admin-actions{display:flex}
             const ai=savedOrder.indexOf(a.id), bi=savedOrder.indexOf(b.id);
             return (ai<0?999:ai)-(bi<0?999:bi);
         });
-        orderedRules.forEach(cat=>{
-            const b=document.createElement('button');b.className='category-chip';b.dataset.category=cat.id;b.textContent=cat.name;
-            b.draggable=true;
+        orderedRules.forEach((cat,index)=>{
+            const b=document.createElement('button');
+            b.className='category-chip'; b.dataset.category=cat.id; b.draggable=true;
+            const label=document.createElement('span'); label.textContent=cat.name; b.appendChild(label);
+            const up=document.createElement('button'); up.type='button'; up.className='cat-move'; up.title='تحريك التصنيف للأعلى'; up.textContent='↑'; up.disabled=index===0;
+            const down=document.createElement('button'); down.type='button'; down.className='cat-move'; down.title='تحريك التصنيف للأسفل'; down.textContent='↓'; down.disabled=index===orderedRules.length-1;
+            [up,down].forEach(btn=>btn.addEventListener('click',ev=>{
+                ev.preventDefault(); ev.stopPropagation();
+                if(!document.body.classList.contains('admin-mode')) return;
+                const ids=orderedRules.map(x=>x.id), from=ids.indexOf(cat.id), to=from+(btn===up?-1:1);
+                if(to<0||to>=ids.length)return;
+                [ids[from],ids[to]]=[ids[to],ids[from]];
+                persistCategoryOrder(ids);
+            }));
+            b.append(up,down);
             b.addEventListener('dragstart',ev=>{ if(!document.body.classList.contains('admin-mode')){ev.preventDefault();return;} ev.dataTransfer.setData('text/category',cat.id); });
             b.addEventListener('dragover',ev=>{ if(document.body.classList.contains('admin-mode')) ev.preventDefault(); });
             b.addEventListener('drop',ev=>{
                 if(!document.body.classList.contains('admin-mode')) return;
                 ev.preventDefault(); const from=ev.dataTransfer.getData('text/category'); const to=cat.id;
                 if(!from||from===to)return;
-                const ids=Array.from(categoryRow.querySelectorAll('.category-chip')).map(x=>x.dataset.category).filter(x=>x!=='all');
-                const fi=ids.indexOf(from), ti=ids.indexOf(to); if(fi<0||ti<0)return;
-                ids.splice(fi,1); ids.splice(ti,0,from); portalState.categoryOrder=ids;
-                savePortalState(); addCategoryChips(); showToast('تم حفظ ترتيب التصنيفات في السحابة');
+                const ids=orderedRules.map(x=>x.id), fi=ids.indexOf(from), ti=ids.indexOf(to);
+                if(fi<0||ti<0)return;
+                ids.splice(fi,1); ids.splice(ti,0,from); persistCategoryOrder(ids);
+            });
+            b.addEventListener('click',()=>{
+                activeCategory=cat.id; specialFilter='';
+                document.getElementById('favoritesFilter').classList.remove('active');
+                document.getElementById('recentFilter').classList.remove('active'); refreshPortal();
             });
             categoryRow.appendChild(b);
         });
-        categoryRow.querySelectorAll('.category-chip').forEach(b=>b.addEventListener('click',()=>{
-            activeCategory=b.dataset.category;specialFilter='';
-            document.getElementById('favoritesFilter').classList.remove('active');
-            document.getElementById('recentFilter').classList.remove('active');refreshPortal();
-        }));
+        categoryRow.querySelector('[data-category="all"]').addEventListener('click',()=>{activeCategory='all';specialFilter='';refreshPortal();});
     }
     function refreshPortal(){
         const q=searchInput.value.trim().toLowerCase();let shown=0;
@@ -842,6 +863,7 @@ body.admin-mode .card .admin-actions{display:flex}
         document.getElementById('adminToggle').classList.toggle('active',enabled);
         document.getElementById('adminToggle').innerHTML=enabled?'<i class="fas fa-check"></i> إنهاء الإدارة':'<i class="fas fa-sliders"></i> إدارة المواقع';
         addSiteButton.style.display=enabled?'inline-flex':'none';
+        addCategoryChips();
     });
     addSiteButton.addEventListener('click',addSite);
     document.getElementById('favoritesFilter').addEventListener('click',ev=>{
