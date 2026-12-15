@@ -480,7 +480,7 @@ body.admin-mode .card .admin-actions{display:flex}
 <!-- برمجية الربط بالسحابة وإدارة الترتيب -->
 <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-    import { getFirestore, doc, setDoc, getDoc, onSnapshot, deleteDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+    import { initializeFirestore, doc, setDoc, getDoc, onSnapshot, deleteDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
     // إعدادات مشروع Firebase: Baobaba1
     const firebaseConfig = {
@@ -494,7 +494,13 @@ body.admin-mode .card .admin-actions{display:flex}
     };
 
     const app = initializeApp(firebaseConfig);
-    const db = getFirestore(app);
+
+    // توافق أفضل مع بعض متصفحات الجوال والشبكات التي تمنع اتصال Firestore الافتراضي.
+    // Force Long Polling يحوّل الاتصال إلى طلبات HTTP متتابعة بدلاً من WebChannel.
+    const db = initializeFirestore(app, {
+        experimentalForceLongPolling: true,
+        useFetchStreams: false
+    });
 
     const container = document.getElementById('cardsContainer');
     const settingsModal = document.getElementById('settingsModal');
@@ -736,8 +742,13 @@ body.admin-mode .card .admin-actions{display:flex}
         } catch (error) {
             console.error('Portal cloud initialization failed:', error);
             portalRemoteReady = false;
-            quickStatus.textContent = '⚠ فشل اتصال Firebase: ' + (error.code || error.message);
-            showToast('لم يتم الاتصال بقاعدة البيانات: ' + (error.code || error.message));
+            const firebaseError = error.code || error.message || 'unknown';
+            quickStatus.textContent = '⚠ فشل اتصال Firebase: ' + firebaseError;
+            if (firebaseError.includes('unavailable')) {
+                showToast('تعذر الوصول إلى Firestore عبر الشبكة الحالية. جرّب فتح البوابة من Chrome أو شبكة أخرى.');
+            } else {
+                showToast('لم يتم الاتصال بقاعدة البيانات: ' + firebaseError);
+            }
         }
     }
     startPortalCloudSync();
