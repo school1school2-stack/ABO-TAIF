@@ -36,7 +36,6 @@
             transition: var(--transition);
         }
 
-        /* أزرار التحكم العلوية ثابتة */
         .top-controls {
             position: fixed;
             top: 20px;
@@ -56,9 +55,7 @@
             transition: var(--transition);
         }
 
-        .icon-btn:active {
-            transform: scale(0.92);
-        }
+        .icon-btn:active { transform: scale(0.92); }
 
         header { text-align: center; padding: 60px 20px 30px; }
         header h1 { font-size: 2.3rem; font-weight: 900; color: var(--header-text); margin-bottom: 10px; }
@@ -91,7 +88,6 @@
             pointer-events: none;
         }
 
-        /* تدرجات ألوان الأيقونات */
         .c1 { background: linear-gradient(135deg, #38bdf8, #1e40af); }
         .c2 { background: linear-gradient(135deg, #10b981, #064e3b); }
         .c3 { background: linear-gradient(135deg, #f59e0b, #d97706); }
@@ -113,7 +109,6 @@
         .card h3 { font-size: 1.25rem; color: var(--text-main); margin-bottom: 8px; pointer-events: none; }
         .card p { font-size: 0.85rem; color: var(--text-sub); line-height: 1.5; margin: 0; pointer-events: none; }
 
-        /* نافذة الإعدادات المنبثقة */
         .modal-overlay {
             position: fixed; top: 0; left: 0; width: 100%; height: 100%;
             background: rgba(0, 0, 0, 0.7);
@@ -209,9 +204,9 @@
         .card.is-hidden-by-filter{display:none!important}
         .card .favorite-toggle{position:absolute;top:12px;left:12px;border:0;background:transparent;color:#94a3b8;font-size:1.1rem;cursor:pointer;padding:5px;z-index:2}
         .card .favorite-toggle.is-favorite{color:#f5b942}
-        .card .admin-actions{display:none;gap:7px;justify-content:center;margin-top:14px}
+        .card .admin-actions{display:none;gap:7px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:14px}
         body.admin-mode .card .admin-actions{display:flex}
-        .card .admin-actions button{border:1px solid var(--card-border);background:var(--bg-color);color:var(--text-main);padding:7px 11px;border-radius:8px;font:700 .8rem 'Tajawal',sans-serif;cursor:pointer}
+        .card .admin-actions button, .card .admin-actions select{border:1px solid var(--card-border);background:var(--bg-color);color:var(--text-main);padding:7px 10px;border-radius:8px;font:700 .8rem 'Tajawal',sans-serif;cursor:pointer}
         .card .admin-actions button.delete-site{color:#ef4444}
         @media(max-width:600px){.portal-tools{padding:0 12px}.search-row{gap:7px}.tool-button{flex:1;padding:10px 8px;font-size:.82rem}.search-box{flex-basis:100%}.card{padding:23px 15px}}
     </style>
@@ -239,7 +234,7 @@
     <button class="tool-button" id="recentFilter"><i class="fas fa-clock"></i> آخر ما فتحت</button>
     <button class="tool-button admin-button" id="adminToggle"><i class="fas fa-sliders"></i> إدارة المواقع</button>
     <button class="tool-button" id="addSiteButton" style="display:none"><i class="fas fa-plus"></i> إضافة موقع</button>
-    <button class="tool-button" id="forceSyncBtn" title="مزامنة يدوية مع السحابة"><i class="fas fa-cloud-arrow-up"></i> مزامنة الآن</button>
+    <button class="tool-button" id="forceSyncBtn" title="تحديث من السحابة"><i class="fas fa-sync"></i> تحديث</button>
   </div>
   <div class="category-row" id="categoryRow"></div>
   <div class="quick-status" id="quickStatus">جاري الاتصال بالسحابة...</div>
@@ -459,9 +454,7 @@
             <h2>⚙️ إعدادات ترتيب المواقع</h2>
             <button class="close-btn" onclick="closeSettings()">&times;</button>
         </div>
-        <div class="modal-body" id="settingsList">
-            <!-- يتم توليد القائمة هنا تلقائياً -->
-        </div>
+        <div class="modal-body" id="settingsList"></div>
         <div class="modal-footer">
             <button class="btn-action btn-reset" id="resetBtn">إعادة الضبط</button>
             <button class="btn-action btn-save" id="saveBtn"><i class="fas fa-cloud-upload-alt"></i> حفظ في السحابة</button>
@@ -475,12 +468,10 @@
     تم التصميم بواسطة عبد العزيز الفيفي &copy; 2026
 </footer>
 
-<!-- برمجية الربط بالسحابة وإدارة الترتيب -->
 <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
     import { getFirestore, doc, setDoc, getDocFromServer, onSnapshot, deleteDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
-    // إعدادات مشروع Firebase: Baobaba1
     const firebaseConfig = {
         apiKey: "AIzaSyA7ReGXdeZHQ-T4rLH_4dUMUt4mtefpFfc",
         authDomain: "baobaba1.firebaseapp.com",
@@ -518,7 +509,6 @@
         }
     }
 
-    // فتح نافذة الترتيب وبناء القائمة
     window.openSettings = function() {
         settingsList.innerHTML = '';
         const cards = document.querySelectorAll('.card');
@@ -541,16 +531,9 @@
         settingsModal.style.display = 'none';
     }
 
-    // حفظ الترتيب الجديد بالسحابة
     async function saveSettings() {
         const inputs = Array.from(document.querySelectorAll('.order-input'));
-        
-        inputs.sort((a, b) => {
-            const valA = parseInt(a.value) || 999;
-            const valB = parseInt(b.value) || 999;
-            return valA - valB;
-        });
-
+        inputs.sort((a, b) => (parseInt(a.value) || 999) - (parseInt(b.value) || 999));
         const newOrder = inputs.map(input => input.getAttribute('data-id'));
 
         try {
@@ -559,7 +542,6 @@
                 order: newOrder,
                 updatedAt: new Date().toISOString()
             });
-
             applyOrder(newOrder);
             closeSettings();
             showToast('تم حفظ الترتيب بالسحابة بنجاح!');
@@ -571,28 +553,21 @@
         }
     }
 
-    // تطبيق الترتيب بصفحة البوابة
     function applyOrder(orderArray) {
         const cardMap = {};
         document.querySelectorAll('.card').forEach(card => {
             cardMap[card.getAttribute('data-id')] = card;
         });
-
         orderArray.forEach(id => {
-            if (cardMap[id]) {
-                container.appendChild(cardMap[id]);
-            }
+            if (cardMap[id]) container.appendChild(cardMap[id]);
         });
     }
 
-    // مزامنة الترتيب المباشرة من Firebase
     onSnapshot(doc(db, 'portal_config', 'cards_order'), (snapshot) => {
         if (snapshot.exists()) {
             const data = snapshot.data();
             if (data && Array.isArray(data.order)) applyOrder(data.order);
         }
-    }, (error) => {
-        console.error('Cards order sync failed:', error);
     });
 
     async function resetOrderCloud() {
@@ -610,17 +585,14 @@
         const toast = document.getElementById('toast');
         toast.textContent = msg;
         toast.classList.add('show');
-        setTimeout(() => {
-            toast.classList.remove('show');
-        }, 2500);
+        setTimeout(() => { toast.classList.remove('show'); }, 2500);
     }
 
-    // إدارة عملية للمواقع والمفضلة والبحث مع مزامنة سحابية فورية
     const portalStorageKey = 'abdulaziz_portal_v2';
     let portalState = { favorites: [], recent: [], edits: {}, hidden: [], custom: [], categoryOrder: [] };
     try {
         portalState = { ...portalState, ...JSON.parse(localStorage.getItem(portalStorageKey) || '{}') };
-    } catch (e) { console.warn('تعذر قراءة إعدادات البوابة المحلية', e); }
+    } catch (e) {}
 
     const categoryRules = [
         { id:'education', name:'التعليم والطلاب', keys:['طالب','طلاب','معلم','معلمين','سلوك','متابعة','حضور','غياب','فصل','مدرسة'] },
@@ -636,16 +608,19 @@
     const addSiteButton = document.getElementById('addSiteButton');
     const forceSyncBtn = document.getElementById('forceSyncBtn');
     let activeCategory = 'all', specialFilter = '';
-
-    let portalRemoteReady = false;
     let syncStatusText = 'جاري الاتصال بالسحابة...';
+
+    // تنظيف البيانات من أي قيم undefined قبل الإرسال إلى Firestore
+    function sanitizeForFirestore(obj) {
+        return JSON.parse(JSON.stringify(obj));
+    }
 
     function applyCloudData(cloudState) {
         portalState = {
-            favorites: Array.isArray(cloudState.favorites) ? cloudState.favorites : [],
-            recent: Array.isArray(cloudState.recent) ? cloudState.recent : [],
+            favorites: Array.isArray(cloudState.favorites) ? cloudState.favorites.map(String) : [],
+            recent: Array.isArray(cloudState.recent) ? cloudState.recent.map(String) : [],
             edits: cloudState.edits && typeof cloudState.edits === 'object' ? cloudState.edits : {},
-            hidden: Array.isArray(cloudState.hidden) ? cloudState.hidden : [],
+            hidden: Array.isArray(cloudState.hidden) ? cloudState.hidden.map(String) : [],
             custom: Array.isArray(cloudState.custom) ? cloudState.custom : [],
             categoryOrder: Array.isArray(cloudState.categoryOrder) ? cloudState.categoryOrder : []
         };
@@ -657,16 +632,10 @@
 
     async function savePortalState() {
         localStorage.setItem(portalStorageKey, JSON.stringify(portalState));
-        if (!portalRemoteReady) {
-            syncStatusText = '⚠ بانتظار الاتصال بالسحابة...';
-            refreshPortal();
-            return false;
-        }
         try {
-            syncStatusText = '⏳ جاري الرفع للسحابة...';
+            syncStatusText = '⏳ جاري الحفظ في السحابة...';
             refreshPortal();
-            const now = new Date().toLocaleTimeString('ar-SA');
-            await setDoc(doc(db, 'portal_config', 'portal_state'), {
+            const cleanPayload = sanitizeForFirestore({
                 favorites: portalState.favorites || [],
                 recent: portalState.recent || [],
                 edits: portalState.edits || {},
@@ -675,54 +644,50 @@
                 categoryOrder: portalState.categoryOrder || [],
                 updatedAt: new Date().toISOString()
             });
+            await setDoc(doc(db, 'portal_config', 'portal_state'), cleanPayload);
+            const now = new Date().toLocaleTimeString('ar-SA');
             syncStatusText = `✓ متزامن (${now})`;
             refreshPortal();
             return true;
         } catch (error) {
             console.error('Cloud save error:', error);
-            syncStatusText = `⚠ فشل الحفظ: ${error.code || error.message}`;
+            syncStatusText = `⚠ خطأ حفظ: ${error.code || error.message}`;
             refreshPortal();
-            showToast('تعذر الحفظ في السحابة: ' + (error.code || error.message));
+            alert('تعذر الحفظ في السحابة: ' + (error.code || error.message));
             return false;
         }
     }
 
-    // قراءة مباشرة من خادم Firebase لتجاوز ذاكرة المتصفح المؤقتة
     async function fetchDirectFromServer() {
         try {
-            syncStatusText = '⏳ جاري الجلب من خادم السحابة...';
+            syncStatusText = '⏳ جاري التحديث من السحابة...';
             refreshPortal();
             const snap = await getDocFromServer(doc(db, 'portal_config', 'portal_state'));
-            portalRemoteReady = true;
             if (snap.exists()) {
                 applyCloudData(snap.data());
                 const now = new Date().toLocaleTimeString('ar-SA');
-                syncStatusText = `✓ متصل مباشر من السحابة (${now})`;
+                syncStatusText = `✓ تم التحديث (${now})`;
                 refreshPortal();
-                showToast('تم تحديث البيانات من السحابة بنجاح');
+                showToast('تم جلب أحدث التعديلات والمفضلة من السحابة');
             } else {
                 await savePortalState();
             }
         } catch (error) {
-            console.error('Direct server fetch failed:', error);
-            syncStatusText = `⚠ تعذر الجلب المباشر: ${error.code || error.message}`;
+            syncStatusText = `⚠ تعذر الجلب: ${error.code || error.message}`;
             refreshPortal();
         }
     }
 
-    onSnapshot(doc(db, 'portal_config', 'portal_state'), { includeMetadataChanges: true }, async (snapshot) => {
-        portalRemoteReady = true;
+    onSnapshot(doc(db, 'portal_config', 'portal_state'), async (snapshot) => {
         if (snapshot.exists()) {
             applyCloudData(snapshot.data());
-            const source = snapshot.metadata.fromCache ? 'من الذاكرة' : 'مباشر من السحابة';
-            syncStatusText = `✓ متصل (${source})`;
+            syncStatusText = '✓ متصل بالسحابة';
             refreshPortal();
         } else {
             await savePortalState();
         }
     }, (error) => {
-        portalRemoteReady = false;
-        syncStatusText = `⚠ خطأ سحابي: ${error.code || error.message}`;
+        syncStatusText = `⚠ خطأ اتصال: ${error.code || error.message}`;
         refreshPortal();
     });
 
@@ -732,8 +697,23 @@
     }
     function allCards(){ return Array.from(document.querySelectorAll('#cardsContainer .card')); }
 
+    async function moveCardToCategory(card, newCatId) {
+        const id = String(card.dataset.id);
+        const existing = portalState.edits[id] || {};
+        portalState.edits[id] = {
+            title: existing.title || card.querySelector('h3').textContent.trim(),
+            url: existing.url || card.href,
+            description: existing.description || card.querySelector('p').textContent.trim(),
+            category: newCatId
+        };
+        card.dataset.category = newCatId;
+        refreshPortal();
+        const synced = await savePortalState();
+        if (synced) showToast('تم نقل الموقع وحفظه في السحابة');
+    }
+
     async function editSite(card){
-        const id=card.dataset.id;
+        const id = String(card.dataset.id);
         const title=prompt('اسم الموقع:',card.querySelector('h3').textContent); if(title===null||!title.trim())return;
         const url=prompt('رابط الموقع:',card.href); if(url===null||!/^https?:\/\//i.test(url.trim())){alert('أدخل رابطاً صحيحاً يبدأ بـ https://');return;}
         const description=prompt('وصف مختصر:',card.querySelector('p').textContent); if(description===null)return;
@@ -744,13 +724,15 @@
         portalState.edits[id]={title:title.trim(),url:url.trim(),description:description.trim(),category:cat.id};
         card.querySelector('h3').textContent=title.trim(); card.querySelector('p').textContent=description.trim();
         card.href=url.trim(); card.dataset.category=cat.id;
+        const sel = card.querySelector('.move-cat-select');
+        if (sel) sel.value = cat.id;
         refreshPortal();
         const synced = await savePortalState();
-        if (synced) showToast('تم نقل الموقع وحفظ التصنيف في السحابة لجميع الأجهزة');
+        if (synced) showToast('تم تعديل ونقل الموقع في السحابة');
     }
 
     async function deleteSite(card){
-        const id=card.dataset.id;
+        const id = String(card.dataset.id);
         if(!confirm(`هل تريد إخفاء «${card.querySelector('h3').textContent}» من البوابة؟`))return;
         portalState.hidden=[...new Set([...portalState.hidden,id])];
         refreshPortal();
@@ -759,7 +741,8 @@
     }
 
     function decorateCard(card){
-        const id=card.dataset.id, edit=portalState.edits[id];
+        const id = String(card.dataset.id);
+        const edit = portalState.edits[id];
         if(edit){
             if(edit.title)card.querySelector('h3').textContent=edit.title;
             if(edit.description)card.querySelector('p').textContent=edit.description;
@@ -767,27 +750,44 @@
             if(edit.category)card.dataset.category=edit.category;
         }
         if(!card.dataset.category)card.dataset.category=inferCategory(card.querySelector('h3').textContent);
-        if(!card.querySelector('.favorite-toggle')){
-            const star=document.createElement('button');
+
+        let star = card.querySelector('.favorite-toggle');
+        if(!star){
+            star=document.createElement('button');
             star.type='button';star.className='favorite-toggle';star.title='إضافة إلى المفضلة';
             star.innerHTML='<i class="fas fa-star"></i>';
             star.addEventListener('click', async ev=>{
                 ev.preventDefault();ev.stopPropagation();
                 const at=portalState.favorites.indexOf(id);
-                if(at>=0)portalState.favorites.splice(at,1);else portalState.favorites.push(id);
+                if(at>=0) portalState.favorites.splice(at,1);
+                else portalState.favorites.push(id);
                 refreshPortal();
-                await savePortalState();
+                const synced = await savePortalState();
+                if (synced) showToast(at>=0 ? 'أُزيل من المفضلة في جميع الأجهزة' : 'أُضيف للمفضلة في جميع الأجهزة');
             });
             card.appendChild(star);
         }
+        star.classList.toggle('is-favorite', portalState.favorites.includes(id));
+
         let actions=card.querySelector('.admin-actions');
         if(!actions){
             actions=document.createElement('div');actions.className='admin-actions';
-            actions.innerHTML='<button type="button" class="edit-site"><i class="fas fa-pen"></i> تعديل</button><button type="button" class="delete-site"><i class="fas fa-trash"></i> إخفاء</button>';
+            const optionsHtml = categoryRules.map(c => `<option value="${c.id}">نقل إلى: ${c.name}</option>`).join('');
+            actions.innerHTML=`
+                <select class="move-cat-select" title="نقل الموقع لتصنيف آخر">${optionsHtml}</select>
+                <button type="button" class="edit-site"><i class="fas fa-pen"></i> تعديل</button>
+                <button type="button" class="delete-site"><i class="fas fa-trash"></i> إخفاء</button>
+            `;
             card.appendChild(actions);
         }
+        const sel = actions.querySelector('.move-cat-select');
+        sel.value = card.dataset.category;
+        sel.onclick = ev => { ev.preventDefault(); ev.stopPropagation(); };
+        sel.onchange = ev => { ev.preventDefault(); ev.stopPropagation(); moveCardToCategory(card, sel.value); };
+
         actions.querySelector('.edit-site').onclick=ev=>{ev.preventDefault();ev.stopPropagation();editSite(card);};
         actions.querySelector('.delete-site').onclick=ev=>{ev.preventDefault();ev.stopPropagation();deleteSite(card);};
+
         if(!card.dataset.clickBound){
             card.dataset.clickBound='1';
             card.addEventListener('click',ev=>{
@@ -802,7 +802,7 @@
         (portalState.custom||[]).forEach(site=>{
             if(document.querySelector(`[data-id="${site.id}"]`))return;
             const card=document.createElement('a');card.href=site.url;card.target='_blank';card.rel='noopener noreferrer';
-            card.className='card';card.dataset.id=site.id;card.dataset.category=site.category;
+            card.className='card';card.dataset.id=String(site.id);card.dataset.category=site.category;
             card.innerHTML='<div class="icon-box c15"><i class="fas fa-globe"></i></div><h3></h3><p></p>';
             card.querySelector('h3').textContent=site.title;card.querySelector('p').textContent=site.description;
             container.appendChild(card);
@@ -877,13 +877,15 @@
     function refreshPortal(){
         const q=searchInput.value.trim().toLowerCase();let shown=0;
         allCards().forEach(card=>{
-            const id=card.dataset.id,title=card.querySelector('h3').textContent.toLowerCase(),desc=card.querySelector('p').textContent.toLowerCase();
+            const id = String(card.dataset.id);
+            const title=card.querySelector('h3').textContent.toLowerCase(),desc=card.querySelector('p').textContent.toLowerCase();
             const textMatch=!q||title.includes(q)||desc.includes(q);
             const catMatch=activeCategory==='all'||card.dataset.category===activeCategory;
             const specialMatch=specialFilter==='favorites'?portalState.favorites.includes(id):specialFilter==='recent'?portalState.recent.includes(id):true;
             const visible=textMatch&&catMatch&&specialMatch&&!portalState.hidden.includes(id);
             card.classList.toggle('is-hidden-by-filter',!visible);
-            card.querySelector('.favorite-toggle').classList.toggle('is-favorite',portalState.favorites.includes(id));
+            const star = card.querySelector('.favorite-toggle');
+            if(star) star.classList.toggle('is-favorite',portalState.favorites.includes(id));
             if(visible)shown++;
         });
         categoryRow.querySelectorAll('.category-chip').forEach(b=>b.classList.toggle('active',!specialFilter&&b.dataset.category===activeCategory));
@@ -901,14 +903,7 @@
         addCategoryChips();
     });
     addSiteButton.addEventListener('click',addSite);
-    forceSyncBtn.addEventListener('click', async () => {
-        if (document.body.classList.contains('admin-mode')) {
-            const ok = await savePortalState();
-            if (ok) showToast('تم رفع جميع تعديلاتك إلى السحابة');
-        } else {
-            await fetchDirectFromServer();
-        }
-    });
+    forceSyncBtn.addEventListener('click', fetchDirectFromServer);
     document.getElementById('favoritesFilter').addEventListener('click',ev=>{
         specialFilter=specialFilter==='favorites'?'':'favorites';activeCategory='all';
         ev.currentTarget.classList.toggle('active',specialFilter==='favorites');
