@@ -480,7 +480,7 @@ body.admin-mode .card .admin-actions{display:flex}
 <!-- برمجية الربط بالسحابة وإدارة الترتيب -->
 <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-    import { getFirestore, doc, setDoc, onSnapshot, deleteDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+    import { getFirestore, doc, setDoc, getDoc, onSnapshot, deleteDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
     // إعدادات مشروع Firebase: Baobaba1
     const firebaseConfig = {
@@ -643,14 +643,13 @@ body.admin-mode .card .admin-actions{display:flex}
 
     let portalRemoteReady = false;
     let portalSaveTimer = null;
-    function savePortalState(){
+    async function savePortalState(immediate = false){
         localStorage.setItem(portalStorageKey, JSON.stringify(portalState));
         if (!portalRemoteReady) {
-            quickStatus.textContent = 'جارٍ الاتصال بالسحابة؛ حُفظ التغيير مؤقتاً على هذا الجهاز';
-            return;
+            quickStatus.textContent = '⚠ لم يكتمل الاتصال بالسحابة؛ التغيير محفوظ على هذا الجهاز فقط';
+            return false;
         }
-        clearTimeout(portalSaveTimer);
-        portalSaveTimer = setTimeout(async () => {
+        const writeCloud = async () => {
             try {
                 await setDoc(doc(db, 'portal_config', 'portal_state'), {
                     ...portalState,
@@ -659,63 +658,96 @@ body.admin-mode .card .admin-actions{display:flex}
                 }, { merge: true });
                 quickStatus.textContent = '✓ تمت مزامنة التغييرات مع جميع أجهزتك';
                 console.log('Portal state synced to Baobaba1');
+                return true;
             } catch (error) {
                 console.error('Portal cloud save failed:', error);
                 quickStatus.textContent = '⚠ فشلت المزامنة: ' + (error.code || error.message);
-                showToast('فشلت المزامنة السحابية. تحقق من قواعد Firestore والاتصال.');
+                showToast('لم يُحفظ التعديل في السحابة: ' + (error.code || error.message));
+                return false;
             }
-        }, 250);
+        };
+        if (immediate) {
+            clearTimeout(portalSaveTimer);
+            return await writeCloud();
+        }
+        clearTimeout(portalSaveTimer);
+        portalSaveTimer = setTimeout(() => { writeCloud(); }, 250);
+        return true;
     }
 
-    // تحميل ومزامنة المفضلة والتصنيفات والتعديلات والمواقع المضافة بين الأجهزة.
-    onSnapshot(doc(db, "portal_config", "portal_state"), (snapshot) => {
-        if (snapshot.exists()) {
-            const cloudState = snapshot.data();
-            portalState = {
-                favorites: Array.isArray(cloudState.favorites) ? cloudState.favorites : [],
-                recent: Array.isArray(cloudState.recent) ? cloudState.recent : [],
-                edits: cloudState.edits && typeof cloudState.edits === "object" ? cloudState.edits : {},
-                hidden: Array.isArray(cloudState.hidden) ? cloudState.hidden : [],
-                custom: Array.isArray(cloudState.custom) ? cloudState.custom : [],
-                categoryOrder: Array.isArray(cloudState.categoryOrder) ? cloudState.categoryOrder : []
-            };
-            localStorage.setItem(portalStorageKey, JSON.stringify(portalState));
-            // إعادة بناء البطاقات المضافة حديثاً وتحديث بياناتها المعروضة.
-            loadCustomSites();
-            allCards().forEach(card => {
-                const edit = portalState.edits[card.dataset.id];
-                if (edit) {
-                    if (edit.title) card.querySelector("h3").textContent = edit.title;
-                    if (edit.description) card.querySelector("p").textContent = edit.description;
-                    if (edit.url) card.href = edit.url;
-                    if (edit.category) card.dataset.category = edit.category;
-                }
-                if (card.querySelector(".favorite-toggle")) {
-                    card.querySelector(".favorite-toggle").classList.toggle("is-favorite", portalState.favorites.includes(card.dataset.id));
-                }
-            });
-            refreshPortal();
-            quickStatus.textContent = '✓ متصل بالسحابة؛ آخر تحديث: ' + (cloudState.updatedAt ? new Date(cloudState.updatedAt).toLocaleString('ar-SA') : 'تم التحميل');
-        } else if (!portalRemoteReady) {
-            // أول مستخدم ينشئ مستند الحالة إذا لم يكن موجوداً في المشروع بعد.
-            const localState = JSON.parse(localStorage.getItem(portalStorageKey) || "{}");
-            portalState = { ...portalState, ...localState };
+    // تهيئة اتصال Firestore والتحقق من القراءة والكتابة فعلياً قبل إعلان الجاهزية.
+    async function startPortalCloudSync(){
+        const stateRef = doc(db, "portal_config", "portal_state");
+        quickStatus.textContent = '⏳ يجري الاتصال بقاعدة البيانات…';
+        try {
+            const firstRead = await getDoc(stateRef);
+            if (!firstRead.exists()) {
+                const localState = JSON.parse(localStorage.getItem(portalStorageKey) || "{}");
+                portalState = { ...portalState, ...localState };
+                await setDoc(stateRef, {
+                    ...portalState,
+                    updatedAt: new Date().toISOString(),
+                    updatedBy: 'portal-client-initial'
+                });
+            } else {
+                const cloudState = firstRead.data();
+                portalState = {
+                    favorites: Array.isArray(cloudState.favorites) ? cloudState.favorites : [],
+                    recent: Array.isArray(cloudState.recent) ? cloudState.recent : [],
+                    edits: cloudState.edits && typeof cloudState.edits === "object" ? cloudState.edits : {},
+                    hidden: Array.isArray(cloudState.hidden) ? cloudState.hidden : [],
+                    custom: Array.isArray(cloudState.custom) ? cloudState.custom : [],
+                    categoryOrder: Array.isArray(cloudState.categoryOrder) ? cloudState.categoryOrder : []
+                };
+                localStorage.setItem(portalStorageKey, JSON.stringify(portalState));
+            }
             portalRemoteReady = true;
-            savePortalState();
+            quickStatus.textContent = '✓ تم الاتصال بقاعدة Baobaba1 بنجاح';
+            onSnapshot(stateRef, (snapshot) => {
+                if (!snapshot.exists()) return;
+                const cloudState = snapshot.data();
+                portalState = {
+                    favorites: Array.isArray(cloudState.favorites) ? cloudState.favorites : [],
+                    recent: Array.isArray(cloudState.recent) ? cloudState.recent : [],
+                    edits: cloudState.edits && typeof cloudState.edits === "object" ? cloudState.edits : {},
+                    hidden: Array.isArray(cloudState.hidden) ? cloudState.hidden : [],
+                    custom: Array.isArray(cloudState.custom) ? cloudState.custom : [],
+                    categoryOrder: Array.isArray(cloudState.categoryOrder) ? cloudState.categoryOrder : []
+                };
+                localStorage.setItem(portalStorageKey, JSON.stringify(portalState));
+                loadCustomSites();
+                allCards().forEach(card => {
+                    const edit = portalState.edits[card.dataset.id];
+                    if (edit) {
+                        if (edit.title) card.querySelector("h3").textContent = edit.title;
+                        if (edit.description) card.querySelector("p").textContent = edit.description;
+                        if (edit.url) card.href = edit.url;
+                        if (edit.category) card.dataset.category = edit.category;
+                    }
+                    const fav = card.querySelector(".favorite-toggle");
+                    if (fav) fav.classList.toggle("is-favorite", portalState.favorites.includes(card.dataset.id));
+                });
+                refreshPortal();
+                quickStatus.textContent = '✓ متصل بالسحابة؛ آخر تحديث: ' + (cloudState.updatedAt ? new Date(cloudState.updatedAt).toLocaleString('ar-SA') : 'تم التحميل');
+            }, (error) => {
+                console.error('Portal state listener failed:', error);
+                quickStatus.textContent = '⚠ تعذر استقبال التحديثات: ' + (error.code || error.message);
+            });
+        } catch (error) {
+            console.error('Portal cloud initialization failed:', error);
+            portalRemoteReady = false;
+            quickStatus.textContent = '⚠ فشل اتصال Firebase: ' + (error.code || error.message);
+            showToast('لم يتم الاتصال بقاعدة البيانات: ' + (error.code || error.message));
         }
-        portalRemoteReady = true;
-    }, (error) => {
-        console.error("خطأ في قراءة إعدادات البوابة من Firebase:", error);
-        quickStatus.textContent = '⚠ تعذر الاتصال بالسحابة: ' + (error.code || error.message) + ' — التعديلات لن تنتقل لجهاز آخر حتى إصلاح الاتصال';
-        portalRemoteReady = false;
-    });
+    }
+    startPortalCloudSync();
     function inferCategory(title){
         const found = categoryRules.find(c => c.keys.some(k => title.toLowerCase().includes(k.toLowerCase())));
         return found ? found.id : 'general';
     }
     function allCards(){ return Array.from(document.querySelectorAll('#cardsContainer .card')); }
 
-    function editSite(card){
+    async function editSite(card){
         const id=card.dataset.id;
         const title=prompt('اسم الموقع:',card.querySelector('h3').textContent); if(title===null||!title.trim())return;
         const url=prompt('رابط الموقع:',card.href); if(url===null||!/^https?:\/\//i.test(url.trim())){alert('أدخل رابطاً صحيحاً يبدأ بـ https://');return;}
@@ -727,7 +759,9 @@ body.admin-mode .card .admin-actions{display:flex}
         portalState.edits[id]={title:title.trim(),url:url.trim(),description:description.trim(),category:cat.id};
         card.querySelector('h3').textContent=title.trim(); card.querySelector('p').textContent=description.trim();
         card.href=url.trim(); card.dataset.category=cat.id;
-        savePortalState(); refreshPortal(); showToast('تم تحديث بيانات الموقع');
+        refreshPortal();
+        const synced = await savePortalState(true);
+        if (synced) showToast('تم نقل الموقع وحفظ التصنيف في السحابة لجميع الأجهزة');
     }
     function deleteSite(card){
         const id=card.dataset.id;
