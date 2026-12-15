@@ -473,13 +473,13 @@
     import { getFirestore, doc, setDoc, getDocFromServer, onSnapshot, deleteDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
     const firebaseConfig = {
-        apiKey: "AIzaSyA7ReGXdeZHQ-T4rLH_4dUMUt4mtefpFfc",
-        authDomain: "baobaba1.firebaseapp.com",
-        projectId: "baobaba1",
-        storageBucket: "baobaba1.firebasestorage.app",
-        messagingSenderId: "394617239619",
-        appId: "1:394617239619:web:417190d8e033271ef7fcf6",
-        measurementId: "G-ZH06S3Q5ZJ"
+        apiKey: "AIzaSyCfqaJOSuCl-t086QzwvnF7-usuQ0ylQbA",
+        authDomain: "baoaba123-e6aa5.firebaseapp.com",
+        projectId: "baoaba123-e6aa5",
+        storageBucket: "baoaba123-e6aa5.firebasestorage.app",
+        messagingSenderId: "923871777296",
+        appId: "1:923871777296:web:099a33dfe24ae02eff3095",
+        measurementId: "G-NXQ5M0NPE6"
     };
 
     const app = initializeApp(firebaseConfig);
@@ -588,7 +588,7 @@
         setTimeout(() => { toast.classList.remove('show'); }, 2500);
     }
 
-    const portalStorageKey = 'abdulaziz_portal_v2';
+    const portalStorageKey = 'abdulaziz_portal_baoaba123';
     let portalState = { favorites: [], recent: [], edits: {}, hidden: [], custom: [], categoryOrder: [] };
     try {
         portalState = { ...portalState, ...JSON.parse(localStorage.getItem(portalStorageKey) || '{}') };
@@ -610,7 +610,6 @@
     let activeCategory = 'all', specialFilter = '';
     let syncStatusText = 'جاري الاتصال بالسحابة...';
 
-    // تنظيف البيانات من أي قيم undefined قبل الإرسال إلى Firestore
     function sanitizeForFirestore(obj) {
         return JSON.parse(JSON.stringify(obj));
     }
