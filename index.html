@@ -239,6 +239,7 @@
     <button class="tool-button" id="recentFilter"><i class="fas fa-clock"></i> آخر ما فتحت</button>
     <button class="tool-button admin-button" id="adminToggle"><i class="fas fa-sliders"></i> إدارة المواقع</button>
     <button class="tool-button" id="addSiteButton" style="display:none"><i class="fas fa-plus"></i> إضافة موقع</button>
+    <button class="tool-button" id="forceSyncBtn" title="مزامنة يدوية مع السحابة"><i class="fas fa-cloud-arrow-up"></i> مزامنة الآن</button>
   </div>
   <div class="category-row" id="categoryRow"></div>
   <div class="quick-status" id="quickStatus">جاري الاتصال بالسحابة...</div>
@@ -477,7 +478,7 @@
 <!-- برمجية الربط بالسحابة وإدارة الترتيب -->
 <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-    import { initializeFirestore, doc, setDoc, onSnapshot, deleteDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+    import { getFirestore, doc, setDoc, getDocFromServer, onSnapshot, deleteDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
     // إعدادات مشروع Firebase: Baobaba1
     const firebaseConfig = {
@@ -491,11 +492,7 @@
     };
 
     const app = initializeApp(firebaseConfig);
-    // تفعيل Long Polling لتجاوز تعثر اتصال Firestore عبر بعض الشبكات والمتصفحات
-    const db = initializeFirestore(app, {
-        experimentalForceLongPolling: true,
-        useFetchStreams: false
-    });
+    const db = getFirestore(app);
 
     const container = document.getElementById('cardsContainer');
     const settingsModal = document.getElementById('settingsModal');
@@ -618,7 +615,7 @@
         }, 2500);
     }
 
-    // إدارة عملية للمواقع والمفضلة والبحث مع مزامنة سحابية كاملة
+    // إدارة عملية للمواقع والمفضلة والبحث مع مزامنة سحابية فورية
     const portalStorageKey = 'abdulaziz_portal_v2';
     let portalState = { favorites: [], recent: [], edits: {}, hidden: [], custom: [], categoryOrder: [] };
     try {
@@ -637,21 +634,38 @@
     const searchInput = document.getElementById('siteSearch');
     const quickStatus = document.getElementById('quickStatus');
     const addSiteButton = document.getElementById('addSiteButton');
+    const forceSyncBtn = document.getElementById('forceSyncBtn');
     let activeCategory = 'all', specialFilter = '';
 
     let portalRemoteReady = false;
     let syncStatusText = 'جاري الاتصال بالسحابة...';
 
+    function applyCloudData(cloudState) {
+        portalState = {
+            favorites: Array.isArray(cloudState.favorites) ? cloudState.favorites : [],
+            recent: Array.isArray(cloudState.recent) ? cloudState.recent : [],
+            edits: cloudState.edits && typeof cloudState.edits === 'object' ? cloudState.edits : {},
+            hidden: Array.isArray(cloudState.hidden) ? cloudState.hidden : [],
+            custom: Array.isArray(cloudState.custom) ? cloudState.custom : [],
+            categoryOrder: Array.isArray(cloudState.categoryOrder) ? cloudState.categoryOrder : []
+        };
+        localStorage.setItem(portalStorageKey, JSON.stringify(portalState));
+        loadCustomSites();
+        allCards().forEach(decorateCard);
+        addCategoryChips();
+    }
+
     async function savePortalState() {
         localStorage.setItem(portalStorageKey, JSON.stringify(portalState));
         if (!portalRemoteReady) {
-            syncStatusText = '⚠ لم يكتمل الاتصال بالسحابة بعد';
+            syncStatusText = '⚠ بانتظار الاتصال بالسحابة...';
             refreshPortal();
             return false;
         }
         try {
-            syncStatusText = 'جاري الحفظ في السحابة...';
+            syncStatusText = '⏳ جاري الرفع للسحابة...';
             refreshPortal();
+            const now = new Date().toLocaleTimeString('ar-SA');
             await setDoc(doc(db, 'portal_config', 'portal_state'), {
                 favorites: portalState.favorites || [],
                 recent: portalState.recent || [],
@@ -661,43 +675,54 @@
                 categoryOrder: portalState.categoryOrder || [],
                 updatedAt: new Date().toISOString()
             });
-            syncStatusText = '✓ متزامن مع السحابة';
+            syncStatusText = `✓ متزامن (${now})`;
             refreshPortal();
             return true;
         } catch (error) {
-            console.error('Portal cloud save failed:', error);
-            syncStatusText = '⚠ فشل الحفظ السحابي (' + (error.code || error.message) + ')';
+            console.error('Cloud save error:', error);
+            syncStatusText = `⚠ فشل الحفظ: ${error.code || error.message}`;
             refreshPortal();
             showToast('تعذر الحفظ في السحابة: ' + (error.code || error.message));
             return false;
         }
     }
 
-    onSnapshot(doc(db, 'portal_config', 'portal_state'), async (snapshot) => {
+    // قراءة مباشرة من خادم Firebase لتجاوز ذاكرة المتصفح المؤقتة
+    async function fetchDirectFromServer() {
+        try {
+            syncStatusText = '⏳ جاري الجلب من خادم السحابة...';
+            refreshPortal();
+            const snap = await getDocFromServer(doc(db, 'portal_config', 'portal_state'));
+            portalRemoteReady = true;
+            if (snap.exists()) {
+                applyCloudData(snap.data());
+                const now = new Date().toLocaleTimeString('ar-SA');
+                syncStatusText = `✓ متصل مباشر من السحابة (${now})`;
+                refreshPortal();
+                showToast('تم تحديث البيانات من السحابة بنجاح');
+            } else {
+                await savePortalState();
+            }
+        } catch (error) {
+            console.error('Direct server fetch failed:', error);
+            syncStatusText = `⚠ تعذر الجلب المباشر: ${error.code || error.message}`;
+            refreshPortal();
+        }
+    }
+
+    onSnapshot(doc(db, 'portal_config', 'portal_state'), { includeMetadataChanges: true }, async (snapshot) => {
         portalRemoteReady = true;
         if (snapshot.exists()) {
-            const cloudState = snapshot.data();
-            portalState = {
-                favorites: Array.isArray(cloudState.favorites) ? cloudState.favorites : [],
-                recent: Array.isArray(cloudState.recent) ? cloudState.recent : [],
-                edits: cloudState.edits && typeof cloudState.edits === 'object' ? cloudState.edits : {},
-                hidden: Array.isArray(cloudState.hidden) ? cloudState.hidden : [],
-                custom: Array.isArray(cloudState.custom) ? cloudState.custom : [],
-                categoryOrder: Array.isArray(cloudState.categoryOrder) ? cloudState.categoryOrder : []
-            };
-            localStorage.setItem(portalStorageKey, JSON.stringify(portalState));
-            loadCustomSites();
-            allCards().forEach(decorateCard);
-            addCategoryChips();
-            syncStatusText = '✓ متصل بالسحابة';
+            applyCloudData(snapshot.data());
+            const source = snapshot.metadata.fromCache ? 'من الذاكرة' : 'مباشر من السحابة';
+            syncStatusText = `✓ متصل (${source})`;
             refreshPortal();
         } else {
             await savePortalState();
         }
     }, (error) => {
         portalRemoteReady = false;
-        console.error('Firebase read error:', error);
-        syncStatusText = '⚠ خطأ في الاتصال بالسحابة: ' + (error.code || error.message);
+        syncStatusText = `⚠ خطأ سحابي: ${error.code || error.message}`;
         refreshPortal();
     });
 
@@ -876,6 +901,14 @@
         addCategoryChips();
     });
     addSiteButton.addEventListener('click',addSite);
+    forceSyncBtn.addEventListener('click', async () => {
+        if (document.body.classList.contains('admin-mode')) {
+            const ok = await savePortalState();
+            if (ok) showToast('تم رفع جميع تعديلاتك إلى السحابة');
+        } else {
+            await fetchDirectFromServer();
+        }
+    });
     document.getElementById('favoritesFilter').addEventListener('click',ev=>{
         specialFilter=specialFilter==='favorites'?'':'favorites';activeCategory='all';
         ev.currentTarget.classList.toggle('active',specialFilter==='favorites');
